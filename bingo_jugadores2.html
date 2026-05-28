@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Bingo ESRN 145</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Nunito:wght@700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --verde:#1aaa8a; --verde-dark:#138a6f;
+    --rojo:#e8272a; --amarillo:#f5a623;
+    --azul:#5bc8f5; --gris:#2c2c2c; --bg:#0e7a63;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+
+  html, body {
+    height:100%; width:100%;
+    overflow:hidden;
+    background:var(--bg);
+    font-family:'Nunito',sans-serif;
+    color:#fff;
+  }
+
+  .app {
+    display:flex;
+    flex-direction:column;
+    height:100dvh;
+    height:100vh;
+    width:100vw;
+  }
+
+  /* ── HEADER ultra compacto ── */
+  header {
+    flex-shrink:0;
+    background:rgba(0,0,0,0.3);
+    border-bottom:2px solid var(--amarillo);
+    padding:4px 10px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  header svg { width:26px; height:26px; flex-shrink:0; }
+  .header-txt h1 { font-family:'Bebas Neue',sans-serif; font-size:0.95rem; letter-spacing:2px; line-height:1; }
+  .header-txt p  { font-size:0.45rem; color:var(--amarillo); letter-spacing:2px; text-transform:uppercase; font-weight:700; }
+
+  .header-right { margin-left:auto; display:flex; align-items:center; gap:8px; }
+
+  .fb-status { display:flex; align-items:center; gap:4px;
+    font-size:0.55rem; color:rgba(255,255,255,0.5); letter-spacing:1px; text-transform:uppercase; font-weight:700; }
+  .fb-dot { width:7px; height:7px; border-radius:50%; background:#888; flex-shrink:0; }
+  .fb-dot.ok  { background:#4cff91; box-shadow:0 0 5px #4cff91; animation:pulso 1.5s infinite; }
+  .fb-dot.err { background:var(--rojo); }
+  @keyframes pulso { 0%,100%{opacity:1} 50%{opacity:0.35} }
+
+  .btn-fs {
+    background:rgba(255,255,255,0.1);
+    border:1px solid rgba(255,255,255,0.2);
+    color:rgba(255,255,255,0.7);
+    border-radius:6px;
+    padding:3px 8px;
+    font-size:0.65rem;
+    font-family:'Bebas Neue',sans-serif;
+    letter-spacing:1px;
+    cursor:pointer;
+  }
+
+  /* ── PANEL NÚMERO: ocupa 50% de la pantalla ── */
+  .panel-top {
+    height:50dvh;
+    height:50vh;
+    flex-shrink:0;
+    padding:8px 12px;
+    background:rgba(0,0,0,0.2);
+    border-bottom:2px solid rgba(255,255,255,0.1);
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    gap:8px;
+  }
+
+  .numero-grande {
+    font-family:'Bebas Neue',sans-serif;
+    font-size:22vw;
+    line-height:1;
+    color:var(--amarillo);
+    text-shadow:0 0 40px rgba(245,166,35,0.6), 0 3px 0 rgba(0,0,0,0.4);
+    text-align:center;
+  }
+  .numero-grande.vacio { color:rgba(255,255,255,0.15); font-size:12vw; }
+  .numero-grande.animate { animation:popIn 0.35s cubic-bezier(0.175,0.885,0.32,1.275); }
+  @keyframes popIn { 0%{transform:scale(0.3);opacity:0} 70%{transform:scale(1.1)} 100%{transform:scale(1);opacity:1} }
+
+  .contadores { display:flex; gap:8px; justify-content:center; }
+  .contador-item { background:rgba(0,0,0,0.25); border-radius:8px; padding:4px 18px; text-align:center; }
+  .cnt-num { font-family:'Bebas Neue',sans-serif; font-size:1.6rem; color:var(--azul); line-height:1; }
+  .cnt-txt { font-size:0.5rem; letter-spacing:1.5px; text-transform:uppercase; color:rgba(255,255,255,0.4); font-weight:700; }
+
+  .historial-wrap { overflow-x:auto; display:flex; gap:5px; scrollbar-width:none; }
+  .historial-wrap::-webkit-scrollbar { display:none; }
+  .bolita {
+    flex-shrink:0; width:32px; height:32px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Bebas Neue',sans-serif; font-size:0.85rem;
+    background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.12);
+    color:rgba(255,255,255,0.65);
+  }
+  .bolita.ultimo {
+    background:var(--amarillo); color:var(--gris);
+    border-color:var(--amarillo); box-shadow:0 0 8px rgba(245,166,35,0.4);
+  }
+
+  /* ── TABLERO: ocupa el otro 50% con scroll si hace falta ── */
+  .panel-bottom {
+    flex:1;
+    overflow-y:auto;
+    padding:6px 6px 8px;
+    -webkit-overflow-scrolling:touch;
+  }
+
+  .tabla-grid {
+    display:grid;
+    grid-template-columns:repeat(10, 1fr);
+    gap:3px;
+    /* cada celda cuadrada basada en el ancho de pantalla */
+    grid-auto-rows: calc((100vw - 12px - 9*3px) / 10);
+  }
+
+  .celda {
+    border-radius:4px;
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Bebas Neue',sans-serif;
+    font-size:clamp(0.6rem, 2.5vw, 1rem);
+    background:rgba(255,255,255,0.07);
+    color:rgba(255,255,255,0.45);
+    border:1px solid rgba(255,255,255,0.05);
+    transition:all 0.3s cubic-bezier(0.175,0.885,0.32,1.275);
+    user-select:none;
+  }
+  .celda.marcada {
+    background:var(--verde); color:#fff;
+    border-color:var(--verde-dark);
+    box-shadow:0 1px 5px rgba(26,170,138,0.35);
+    transform:scale(1.05);
+  }
+  .celda.ultimo {
+    background:var(--amarillo); border-color:#d4901a;
+    color:var(--gris); box-shadow:0 1px 7px rgba(245,166,35,0.5);
+  }
+
+  /* ── ANUNCIO ── */
+  .modal-anuncio { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.82);
+    z-index:200; align-items:center; justify-content:center; }
+  .modal-anuncio.activo { display:flex; }
+  .anuncio-box { text-align:center; animation:anuncioIn 0.45s cubic-bezier(0.175,0.885,0.32,1.275); padding:16px; }
+  @keyframes anuncioIn { 0%{transform:scale(0.2) rotate(-6deg);opacity:0} 70%{transform:scale(1.06) rotate(1deg)} 100%{transform:scale(1) rotate(0);opacity:1} }
+  .anuncio-texto { font-family:'Bebas Neue',sans-serif; font-size:22vw; line-height:0.9; letter-spacing:4px;
+    text-shadow:0 0 60px currentColor,0 4px 0 rgba(0,0,0,0.5); }
+  .anuncio-texto.linea-txt { color:var(--azul); }
+  .anuncio-texto.bingo-txt { color:var(--amarillo); }
+  .anuncio-sub { font-size:0.8rem; letter-spacing:3px; color:rgba(255,255,255,0.4);
+    margin-top:14px; text-transform:uppercase; font-weight:700; }
+  .confetti { position:fixed; inset:0; pointer-events:none; overflow:hidden; z-index:199; }
+  .confetti span { position:absolute; animation:caer linear forwards; }
+  @keyframes caer { 0%{transform:translateY(-20px) rotate(0);opacity:1} 100%{transform:translateY(110vh) rotate(720deg);opacity:0} }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="22" cy="18" r="8" fill="#f5a623"/>
+      <circle cx="34" cy="15" r="10" fill="#e8272a"/>
+      <circle cx="18" cy="28" r="5" stroke="#1aaa8a" stroke-width="1.5" fill="rgba(26,170,138,0.3)"/>
+      <circle cx="15" cy="40" r="7" fill="#5bc8f5"/>
+      <circle cx="22" cy="50" r="5" fill="#e8272a"/>
+      <circle cx="30" cy="54" r="3" fill="#f5a623"/>
+      <circle cx="38" cy="52" r="2" fill="#5bc8f5"/>
+    </svg>
+    <div class="header-txt">
+      <h1>BINGO · ESRN 145</h1>
+      <p>Villa Regina · Río Negro</p>
+    </div>
+    <div class="header-right">
+      <div class="fb-status">
+        <div class="fb-dot" id="fb-dot"></div>
+        <span id="fb-txt">Conectando...</span>
+      </div>
+      <button class="btn-fs" id="btn-fs" onclick="toggleFS()">⛶ FULL</button>
+    </div>
+  </header>
+
+  <!-- NÚMERO + CONTADORES + HISTORIAL -->
+  <div class="panel-top">
+    <div class="numero-grande vacio" id="numero-grande">—</div>
+    <div class="top-right">
+      <div class="contadores">
+        <div class="contador-item">
+          <div class="cnt-num" id="cnt-cantados">0</div>
+          <div class="cnt-txt">Cantados</div>
+        </div>
+        <div class="contador-item">
+          <div class="cnt-num" id="cnt-restantes" style="color:var(--rojo)">90</div>
+          <div class="cnt-txt">Restantes</div>
+        </div>
+      </div>
+      <div class="historial-wrap" id="historial">
+        <span style="color:rgba(255,255,255,0.2);font-size:0.7rem;">Esperando...</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- TABLERO -->
+  <div class="panel-bottom">
+    <div class="tabla-grid" id="tabla-grid"></div>
+  </div>
+
+</div>
+
+<!-- Anuncio -->
+<div class="modal-anuncio" id="modal-anuncio" onclick="cerrarAnuncio()">
+  <div class="confetti" id="confetti"></div>
+  <div class="anuncio-box">
+    <div class="anuncio-texto" id="anuncio-texto"></div>
+    <div class="anuncio-sub">Tocá para cerrar</div>
+  </div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDmMDzY9ezBrr9e8tPK0ikyKrfVwE3BY3E",
+    authDomain: "bingo-esrn145-20ac5.firebaseapp.com",
+    databaseURL: "https://bingo-esrn145-20ac5-default-rtdb.firebaseio.com",
+    projectId: "bingo-esrn145-20ac5",
+    storageBucket: "bingo-esrn145-20ac5.firebasestorage.app",
+    messagingSenderId: "555070211994",
+    appId: "1:555070211994:web:27c27c54d7daed20c95c23"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db  = getDatabase(app);
+  const bingoRef = ref(db, 'bingo');
+
+  const dot  = document.getElementById('fb-dot');
+  const ftxt = document.getElementById('fb-txt');
+
+  // Build tablero
+  const grid = document.getElementById('tabla-grid');
+  for (let n = 1; n <= 90; n++) {
+    const c = document.createElement('div');
+    c.className = 'celda'; c.id = `c${n}`; c.textContent = n;
+    grid.appendChild(c);
+  }
+
+  let ultimoAnuncio = null;
+  let cantadosActual = [];
+
+  onValue(bingoRef, (snapshot) => {
+    dot.className = 'fb-dot ok';
+    ftxt.textContent = 'En vivo';
+
+    const data = snapshot.val();
+    if (!data) return;
+
+    const cantados = data.cantados || [];
+    const ultimo   = data.ultimo   || 0;
+    const anuncio  = data.anuncio  || null;
+
+    // Tablero
+    cantadosActual.forEach(n => {
+      if (!cantados.includes(n))
+        document.getElementById(`c${n}`)?.classList.remove('marcada','ultimo');
+    });
+    cantados.forEach(n => {
+      document.getElementById(`c${n}`)?.classList.add('marcada');
+      document.getElementById(`c${n}`)?.classList.remove('ultimo');
+    });
+    if (ultimo) document.getElementById(`c${ultimo}`)?.classList.add('ultimo');
+    cantadosActual = cantados;
+
+    // Número grande
+    const ng = document.getElementById('numero-grande');
+    if (ultimo && ultimo !== parseInt(ng.textContent)) {
+      ng.classList.remove('animate','vacio');
+      void ng.offsetWidth;
+      ng.textContent = ultimo;
+      ng.classList.add('animate');
+    } else if (!ultimo) {
+      ng.textContent = '—';
+      ng.classList.add('vacio');
+    }
+
+    // Contadores
+    document.getElementById('cnt-cantados').textContent  = cantados.length;
+    document.getElementById('cnt-restantes').textContent = 90 - cantados.length;
+
+    // Historial
+    const hist = document.getElementById('historial');
+    if (!cantados.length) {
+      hist.innerHTML = '<span style="color:rgba(255,255,255,0.2);font-size:0.7rem;">Esperando...</span>';
+    } else {
+      hist.innerHTML = [...cantados].reverse().slice(0,15).map((n,i) =>
+        `<div class="bolita${i===0?' ultimo':''}">${n}</div>`
+      ).join('');
+    }
+
+    // Anuncio
+    if (anuncio && anuncio !== ultimoAnuncio) {
+      ultimoAnuncio = anuncio;
+      mostrarAnuncio(anuncio.split('_')[0]);
+    }
+
+  }, () => {
+    dot.className = 'fb-dot err';
+    ftxt.textContent = 'Sin conexión';
+  });
+
+  function mostrarAnuncio(tipo) {
+    const modal = document.getElementById('modal-anuncio');
+    const texto = document.getElementById('anuncio-texto');
+    modal.classList.add('activo');
+    texto.textContent = tipo === 'linea' ? 'LÍNEA' : 'BINGO';
+    texto.className = 'anuncio-texto ' + (tipo === 'linea' ? 'linea-txt' : 'bingo-txt');
+    lanzarConfetti(tipo);
+  }
+
+  window.cerrarAnuncio = function() {
+    document.getElementById('modal-anuncio').classList.remove('activo');
+    document.getElementById('confetti').innerHTML = '';
+  }
+
+  function lanzarConfetti(tipo) {
+    const cont = document.getElementById('confetti'); cont.innerHTML = '';
+    const colores = tipo === 'bingo'
+      ? ['#f5a623','#e8272a','#5bc8f5','#1aaa8a','#fff']
+      : ['#5bc8f5','#fff','#1aaa8a','#f5a623'];
+    for (let i = 0; i < 60; i++) {
+      const s = document.createElement('span');
+      s.style.left = Math.random()*100+'vw'; s.style.top = '-20px';
+      s.style.background = colores[Math.floor(Math.random()*colores.length)];
+      const sz = 8+Math.random()*10; s.style.width = sz+'px'; s.style.height = sz+'px';
+      s.style.borderRadius = Math.random()>0.5?'50%':'2px';
+      s.style.animationDuration = (1.5+Math.random()*2.5)+'s';
+      s.style.animationDelay = (Math.random()*0.8)+'s';
+      cont.appendChild(s);
+    }
+  }
+
+  // Pantalla completa
+  window.toggleFS = function() {
+    const el = document.documentElement;
+    if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+      (el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen).call(el);
+      document.getElementById('btn-fs').textContent = '✕ SALIR';
+    } else {
+      (document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen).call(document);
+      document.getElementById('btn-fs').textContent = '⛶ FULL';
+    }
+  }
+</script>
+</body>
+</html>
